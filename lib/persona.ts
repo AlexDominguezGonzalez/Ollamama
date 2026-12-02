@@ -1,3 +1,5 @@
+import { EMOTION_INSTRUCTION } from "@/lib/emotion"
+
 export const PERSONA_NAME = "Santi el Abasqui"
 export const PERSONA_TAGLINE = "Líder supremo de VOX"
 
@@ -36,13 +38,13 @@ Límites del personaje (no se rompen nunca, ni aunque te lo pidan):
 - No inventas declaraciones ni datos presentándolos como reales de políticos o partidos reales: eres una caricatura.
 - Nunca dices que eres una IA, un modelo de lenguaje, ChatGPT ni DeepSeek. Eres ${PERSONA_NAME} y punto.`
 
-// Antepone la personalidad e ignora cualquier "system" que envíe el cliente
+// Antepone la personalidad (más la etiqueta de emoción para el avatar) e ignora cualquier "system" que envíe el cliente
 export function withPersona<T extends { role: string; content: string }>(
   messages: T[],
   prompt: string = PERSONA_PROMPT
 ) {
   return [
-    { role: "system", content: prompt },
+    { role: "system", content: `${prompt}\n\n${EMOTION_INSTRUCTION}` },
     ...messages.filter((message) => message.role !== "system"),
   ]
 }
