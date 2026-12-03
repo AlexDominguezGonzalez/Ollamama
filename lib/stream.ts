@@ -5,7 +5,7 @@ type ChatCompletionChunk = {
   choices: { delta?: { content?: string | ContentPart[] | null } }[]
 }
 
-function contentToText(content: string | ContentPart[] | null | undefined) {
+export function contentToText(content: string | ContentPart[] | null | undefined) {
   if (!content) return ""
   if (typeof content === "string") return content
   // Solo el texto final; se descartan partes como "thinking"

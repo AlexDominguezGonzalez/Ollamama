@@ -152,3 +152,61 @@
     @apply font-sans;
     }
 }
+/* Fondo de la mesa de debate: tres luces muy difuminadas que se mueven despacio */
+.fondo-debate {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.fondo-luz {
+  position: absolute;
+  width: 55vmax;
+  height: 55vmax;
+  border-radius: 9999px;
+  filter: blur(90px);
+  opacity: 0.22;
+  animation: fondo-deriva 28s ease-in-out infinite alternate;
+}
+
+.dark .fondo-luz {
+  opacity: 0.16;
+}
+
+.fondo-luz-openai {
+  top: -20vmax;
+  left: -18vmax;
+  background: #0f9620;
+}
+
+.fondo-luz-deepseek {
+  bottom: -28vmax;
+  left: 22%;
+  background: #0056f5;
+  animation-duration: 34s;
+  animation-delay: -8s;
+}
+
+.fondo-luz-mistral {
+  top: -10vmax;
+  right: -22vmax;
+  background: #eb6500;
+  animation-duration: 31s;
+  animation-delay: -15s;
+}
+
+@keyframes fondo-deriva {
+  from {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  to {
+    transform: translate3d(6vmax, 4vmax, 0) scale(1.15);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fondo-luz {
+    animation: none;
+  }
+}

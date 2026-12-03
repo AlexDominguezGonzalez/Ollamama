@@ -1,105 +1,82 @@
 "use client"
 
 import * as React from "react"
-import type { BoopFace, BoopFaceWaitingOptions } from "boopface"
+import type { BoopFace } from "boopface"
 
-import type { Emotion } from "@/lib/emotion"
+import type { AvatarLook } from "@/lib/debate"
+import type { Expresion } from "@/lib/expresiones"
 
 declare module "react" {
   // eslint-disable-next-line @typescript-eslint/no-namespace
   namespace JSX {
     interface IntrinsicElements {
-      "boop-face": React.DetailedHTMLProps<
-        React.HTMLAttributes<BoopFace>,
-        BoopFace
-      > & {
+      "boop-face": React.DetailedHTMLProps<React.HTMLAttributes<BoopFace>, BoopFace> & {
         size?: string
         view?: "2d" | "3d"
         color?: string
         "eye-color"?: string
         skin?: string
         "auto-sleep"?: string
+        motion?: "auto" | "reduce" | "full"
       }
     }
   }
 }
 
-export type AvatarLook = {
-  // Color de la cabeza (se ve mientras carga la skin)
-  color: string
-  eyeColor: string
-  // Número de skin de BoopFace (https://boopface.com/demo/#skins)
-  skin: number
-  waiting: NonNullable<BoopFaceWaitingOptions["variant"]>
-}
-
-export type AvatarState = "idle" | "typing" | "thinking" | "speaking" | Emotion
-
-// `seq` permite repetir la misma emoción dos veces seguidas.
-// `reaction` es la emoción que pone antes de empezar a hablar.
-export type AvatarMood = { state: AvatarState; seq: number; reaction?: Emotion }
-
-// Lo que dura la reacción antes de pasar a "hablar"
-const REACTION_MS = 1800
+// "esperando" mientras el modelo genera su turno; si no, la expresión del turno visible.
+// `seq` permite repetir la misma expresión al volver a un turno.
+export type AvatarAccion = { expresion: Expresion | "esperando"; seq: number }
 
 // El componente se registra en el navegador; en el servidor no existe HTMLElement
 let defined: Promise<unknown> | null = null
 function defineBoopFace() {
-  defined ??= import("boopface").then(() =>
-    customElements.whenDefined("boop-face")
-  )
+  defined ??= import("boopface").then(() => customElements.whenDefined("boop-face"))
   return defined
 }
 
 export function Avatar({
   look,
-  mood,
-  size = 56,
+  accion,
+  size,
   label,
 }: {
   look: AvatarLook
-  mood: AvatarMood
-  size?: number
+  accion: AvatarAccion
+  size: number
   label: string
 }) {
   const ref = React.useRef<BoopFace>(null)
+  const dormido = React.useRef(false)
+
+  React.useEffect(() => {
+    defineBoopFace().then(() => ref.current?.setHeadRoundness(look.roundness))
+  }, [look.roundness])
 
   React.useEffect(() => {
     let cancelled = false
-    let timer: ReturnType<typeof setTimeout> | undefined
 
-    defineBoopFace().then(() => {
+    defineBoopFace().then(async () => {
       const face = ref.current
       if (cancelled || !face) return
 
-      switch (mood.state) {
-        case "idle":
-          face.reset()
-          break
-        case "typing":
-          face.input(true)
-          break
-        case "thinking":
-          face.startWaiting({ variant: look.waiting })
-          break
-        case "speaking":
-          if (mood.reaction) {
-            face.play(mood.reaction)
-            timer = setTimeout(() => face.startSpeaking(), REACTION_MS)
-          } else {
-            face.startSpeaking()
-          }
-          break
-        default:
-          face.play(mood.state)
+      if (accion.expresion === "esperando") {
+        if (dormido.current) await face.wake()
+        dormido.current = false
+        face.startWaiting({ variant: look.waiting })
+        return
       }
+
+      // Tras "sleep" hay que despertarlo antes de cualquier otra expresión
+      if (dormido.current && accion.expresion !== "wake" && accion.expresion !== "sleep") await face.wake()
+      if (cancelled) return
+      dormido.current = accion.expresion === "sleep"
+      face.play(accion.expresion)
     })
 
     return () => {
       cancelled = true
-      clearTimeout(timer)
     }
-  }, [mood.state, mood.seq, mood.reaction, look.waiting])
+  }, [accion.expresion, accion.seq, look.waiting])
 
   return (
     <boop-face
@@ -110,7 +87,8 @@ export function Avatar({
       color={look.color}
       eye-color={look.eyeColor}
       skin={String(look.skin)}
-      auto-sleep="60000"
+      auto-sleep="0"
+      motion="auto"
       style={{ width: size, height: size, flexShrink: 0, display: "block" }}
     />
   )
